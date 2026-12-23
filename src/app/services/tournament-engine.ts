@@ -6,6 +6,8 @@
  * which keeps score-editing correct without cascading state.
  */
 import {
+  DEFAULT_SKILLSET,
+  SKILL_NAMES,
   isDynamicFormat,
   isTeamFormat,
   isSeatingRound,
@@ -15,6 +17,7 @@ import {
   type CourtBonusConfig,
   type KothStats,
   type ScoringConfig,
+  type Skillset,
   type StandingRow,
   type Tournament,
   type TournamentFormat,
@@ -37,6 +40,90 @@ export function shuffle<T>(input: ReadonlyArray<T>): Array<T> {
 
 function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+interface PairRecord {
+  rounds: number;
+  pairs: number;
+}
+
+export function sharedCourtRecord(rounds: ReadonlyArray<TournamentRound>): { court: PairRecord; partner: PairRecord } {
+  const court = new Map<string, number>();
+  const partner = new Map<string, number>();
+  const count = (map: Map<string, number>, a: string, b: string): void => {
+    const key = pairKey(a, b);
+    map.set(key, (map.get(key) ?? 0) + 1);
+  };
+  for (const round of rounds) {
+    for (const match of Object.values(round.matches ?? {})) {
+      if (match.score1 == null || match.score2 == null) continue;
+      count(partner, match.a1, match.a2);
+      count(partner, match.b1, match.b2);
+      const ids = [match.a1, match.a2, match.b1, match.b2];
+      for (const [i, id] of ids.entries()) {
+        for (const other of ids.slice(i + 1)) count(court, id, other);
+      }
+    }
+  }
+  const record = (map: Map<string, number>): PairRecord => {
+    const counts = [...map.values()];
+    const max = Math.max(0, ...counts);
+    return { rounds: max, pairs: counts.filter(n => n === max).length };
+  };
+  return { court: record(court), partner: record(partner) };
+}
+
+const simulationWeights = { control: 0.8, power: 0.05, agility: 0.05, stamina: 0.05, strategy: 0.05 } satisfies Skillset;
+
+/** Simulate points (games for a set) using both partners' weighted skills. */
+export function simulateMatchScore(
+  match: TournamentMatch,
+  skills: ReadonlyMap<string, Skillset>,
+  scoring: ScoringConfig,
+  format: TournamentFormat,
+  random: () => number = Math.random,
+): { score1: number; score2: number } {
+  const strength = (id: string): number => SKILL_NAMES.reduce(
+    (sum, key) => sum + simulationWeights[key] * (skills.get(id)?.[key] ?? DEFAULT_SKILLSET[key]), 0,
+  );
+  const gap = (strength(match.a1) + strength(match.a2) - strength(match.b1) - strength(match.b2)) / 2;
+  const chance = 0.5 + 0.03 * Math.max(-9, Math.min(9, gap));
+  const aWins = (): boolean => random() < chance;
+  let score1 = 0;
+  let score2 = 0;
+  switch (scoring.method) {
+    case "games-sets": {
+      do {
+        let a = 0;
+        let b = 0;
+        do {
+          if (aWins()) a++; else b++;
+        } while (Math.max(a, b) < scoring.gamesPerSet ||
+          (Math.abs(a - b) < 2 && Math.max(a, b) <= scoring.gamesPerSet));
+        if (a > b) score1++; else score2++;
+      } while (Math.max(score1, score2) < scoring.setsToWin);
+      break;
+    }
+    case "first-to": {
+      do {
+        if (aWins()) score1++; else score2++;
+      } while (Math.max(score1, score2) < scoring.pointTarget ||
+        (scoring.winByTwo && !scoring.goldenPoint && Math.abs(score1 - score2) < 2));
+      break;
+    }
+    default: {
+      const total = scoring.method === "timed"
+        ? Math.max(1, Math.round(scoring.minutesPerRound * (1 + random())))
+        : scoring.pointTarget;
+      for (let i = 0; i < total; i++) if (aWins()) score1++;
+      score2 = total - score1;
+      if (format === "king-of-the-hill" && score1 === score2 && total > 0) {
+        score1 += aWins() ? 1 : -1;
+        score2 = total - score1;
+      }
+    }
+  }
+  return { score1, score2 };
 }
 
 // ── History (partner / opponent / sit-out counts) ────────────────────────────

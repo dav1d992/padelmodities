@@ -23,6 +23,7 @@ import {
   isTwoPhase,
   isSeatingRound,
   phaseFormatFor,
+  tournamentPlayerName,
   ELO_K,
   PLACEMENT_RATING_PER_PLAYER,
   type KothStats,
@@ -43,6 +44,8 @@ import {
   placementEloDeltas,
   regenerateCurrentRound,
   runFinalRound,
+  sharedCourtRecord,
+  simulateMatchScore,
   standingRatings,
   validateScore,
 } from "../../services/tournament-engine";
@@ -453,7 +456,7 @@ export class TournamentViewComponent implements OnInit {
   }
 
   async saveCourt(court: BoxCourt): Promise<void> {
-    if (!this.canSaveCourt(court)) return;
+    if (this.testMode() || !this.canSaveCourt(court)) return;
     const courtScores: Array<CourtScore> = [];
     for (const { match, roundIndex } of this.pendingEntries(court)) {
       const s = this.getScore(match.id);
@@ -466,10 +469,6 @@ export class TournamentViewComponent implements OnInit {
       });
     }
     this.error.set("");
-    if (this.testMode()) {
-      for (const s of courtScores) this.applySandboxScore(s.matchId, s.roundIndex);
-      return;
-    }
     this.savingCourt.set(court.courtIndex);
     try {
       await this.#service.saveCourtScores(
@@ -488,9 +487,9 @@ export class TournamentViewComponent implements OnInit {
     }
   }
 
-  /** Box courts are saved explicitly per court; other views save on change. */
+  /** Only live box courts need an explicit save. */
   onScoreChange(matchId: string, roundIndex: number): void {
-    if (!this.isBoxBlock()) void this.saveScore(matchId, roundIndex);
+    if (this.testMode() || !this.isBoxBlock()) void this.saveScore(matchId, roundIndex);
   }
 
   courtName(index: number): string {
@@ -660,13 +659,12 @@ export class TournamentViewComponent implements OnInit {
 
   playerName(id: string): string {
     const p = this.players().find((p) => p.id === id);
-    if (!p) return id.slice(0, 6);
-    const first = p.name.trim().split(/\s+/)[0];
-    return p.shortname ? `${first} (${p.shortname})` : p.name;
+    return p ? tournamentPlayerName(p) : this.tournament()?.archivedPlayerNames?.[id] ?? id.slice(0, 6);
   }
 
-  playerImage(id: string): string | undefined {
-    return this.players().find((p) => p.id === id)?.shortname;
+  playerImage(id: string): string | null {
+    if (this.tournament()?.archivedPlayerNames?.[id]) return "/assets/anonimous-padel.png";
+    return this.theme.playerImage(this.players().find(p => p.id === id)?.shortname, true);
   }
 
   participantName(id: string): string {
@@ -705,6 +703,33 @@ export class TournamentViewComponent implements OnInit {
   }
 
   // ── Test mode (in-memory dry run) ───────────────────────────────────────
+
+  readonly sharedCourt = computed(() => sharedCourtRecord(Object.values(this.#sandbox()?.rounds ?? {})));
+
+  readonly missingTestResults = computed(() => {
+    const t = this.#sandbox();
+    if (!t || t.status !== "active" || !this.isCurrentRound()) return [];
+    return this.displayedRounds().flatMap(roundIndex => {
+      const round = t.rounds?.[roundIndex];
+      if (!round || round.completed) return [];
+      return Object.values(round.matches ?? {}).filter(match => {
+        const score = this.getScore(match.id);
+        return score.score1 === null || score.score2 === null || !!this.scoreError(match.id, roundIndex);
+      }).map(match => ({ roundIndex, match }));
+    });
+  });
+
+  fillTestResults(): void {
+    const t = this.#sandbox();
+    if (!t || !this.testMode()) return;
+    const skills = new Map(this.players().map(p => [p.id, p.skillset]));
+    for (const { roundIndex, match } of this.missingTestResults()) {
+      const score = simulateMatchScore(match, skills, t.scoring, phaseFormatFor(t, roundIndex));
+      this.scores.update(scores => ({ ...scores, [match.id]: score }));
+      this.applySandboxScore(match.id, roundIndex);
+    }
+    this.error.set("");
+  }
 
   /** True when the current tournament can be tried without starting/affecting it. */
   readonly canTest = computed(() => {

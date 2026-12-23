@@ -17,6 +17,7 @@ import {
   isTeamFormat,
   phaseFormatFor,
   phaseStartIndex,
+  tournamentPlayerName,
   type CourtBonusConfig,
   type Player,
   type ScoringConfig,
@@ -226,8 +227,20 @@ export class PadelService {
     await withTimeout(update(ref(this.#db, `players/${playerId}`), payload));
   }
 
-  async deletePlayer(playerId: string): Promise<void> {
-    await withTimeout(remove(ref(this.#db, `players/${playerId}`)));
+  async deletePlayer(player: Player): Promise<void> {
+    const snapshot = await withTimeout(get(ref(this.#db, "tournaments")));
+    const tournaments = snapshot.val() as Record<string, Tournament> | null;
+    const updates: Record<string, string | null> = { [`players/${player.id}`]: null };
+    for (const [key, tournament] of Object.entries(tournaments ?? {})) {
+      const listed = Object.values(tournament.playerIds ?? {}).includes(player.id) ||
+        Object.values(tournament.teams ?? {}).some(team => team.p1 === player.id || team.p2 === player.id);
+      if (!listed && !Object.values(tournament.rounds ?? {}).some(round =>
+        Object.values(round.matches ?? {}).some(m => [m.a1, m.a2, m.b1, m.b2].includes(player.id)),
+      )) continue;
+      if (tournament.status !== "finished") throw new Error("err.playerInOpenTournament");
+      updates[`tournaments/${key}/archivedPlayerNames/${player.id}`] = tournamentPlayerName(player);
+    }
+    await withTimeout(update(ref(this.#db), updates));
   }
 
   // ── Badges ───────────────────────────────────────────────────────────────

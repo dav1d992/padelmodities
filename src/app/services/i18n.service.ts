@@ -88,7 +88,8 @@ const DA: Dict = {
   "stat.diff": "Diff",
   "detail.ratingHistory": "Rating historik",
   "detail.now": "Nu: {n} Elo",
-  "detail.deleteConfirm": "Slet {name}? Dette kan ikke fortrydes.",
+  "detail.deleteConfirm": "Slet profilen for {name}? Navnet bevares i afsluttede turneringer med et standardbillede. Sletningen kan ikke fortrydes.",
+  "err.playerInOpenTournament": "Spilleren er med i en kladde eller en aktiv turnering. Fjern spilleren fra kladden eller afslut turneringen først.",
 
   // Achievements
   "achievements.title": "Præstationer",
@@ -397,6 +398,10 @@ const DA: Dict = {
   "view.resetResult": "Nulstil resultat",
   "view.tryTest": "Prøvekørsel",
   "view.exitTest": "Afslut prøvekørsel",
+  "view.fillResults": "Udfyld resultater",
+  "view.sharedCourtRecord": "Flest runder på samme bane (makker eller modstander)",
+  "view.partnerRecord": "Flest runder med samme makker",
+  "view.pairsAtRecord": "Spillerpar med dette antal: {n}",
   "view.testBanner":
     "Prøvekørsel — intet gemmes, og spillernes statistik påvirkes ikke.",
   "view.showMore": "Vis mere",
@@ -683,7 +688,8 @@ const EN: Dict = {
   "stat.diff": "Diff",
   "detail.ratingHistory": "Rating history",
   "detail.now": "Now: {n} Elo",
-  "detail.deleteConfirm": "Delete {name}? This cannot be undone.",
+  "detail.deleteConfirm": "Delete the profile for {name}? Finished tournaments will keep the name and show a default picture. Deletion cannot be undone.",
+  "err.playerInOpenTournament": "This player is in a draft or active tournament. Remove them from the draft or finish the tournament first.",
 
   // Achievements
   "achievements.title": "Achievements",
@@ -995,6 +1001,10 @@ const EN: Dict = {
   "view.resetResult": "Reset result",
   "view.tryTest": "Test run",
   "view.exitTest": "Exit test run",
+  "view.fillResults": "Fill in results",
+  "view.sharedCourtRecord": "Most rounds sharing a court (partners or opponents)",
+  "view.partnerRecord": "Most rounds with the same partner",
+  "view.pairsAtRecord": "Player pairs with this count: {n}",
   "view.testBanner":
     "Test run — nothing is saved and player stats are not affected.",
   "view.showMore": "Show more",

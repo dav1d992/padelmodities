@@ -70,6 +70,11 @@ export type TournamentFormat =
   | "king-of-the-hill"
   | "beat-the-box";
 
+export function tournamentPlayerName(player: Pick<Player, "name" | "shortname">): string {
+  const first = player.name.trim().split(/\s+/)[0];
+  return player.shortname ? `${first} (${player.shortname})` : player.name;
+}
+
 export type TournamentStatus = "draft" | "active" | "finished";
 
 /** Formats where participants are fixed teams of two rather than individuals. */
@@ -282,6 +287,8 @@ export interface Tournament {
   status: TournamentStatus;
   /** Player IDs keyed by insertion index (RTDB-safe) — individual formats. */
   playerIds?: Record<string, string>;
+  /** Display names retained for tournament history after profile deletion. */
+  archivedPlayerNames?: Record<string, string>;
   /** Fixed teams keyed by insertion index — team formats. */
   teams?: Record<string, TournamentTeam>;
   /** Court display names keyed by 0-based index. */

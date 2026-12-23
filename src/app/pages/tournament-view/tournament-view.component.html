@@ -93,10 +93,26 @@
     @if (testMode()) {
       <div class="glass panel test-banner">
         <span class="test-banner-text">{{ i18n.t("view.testBanner") }}</span>
+        @if (isActive() && isCurrentRound()) {
+          <button class="btn btn-primary" [disabled]="!missingTestResults().length" (click)="fillTestResults()">
+            {{ i18n.t("view.fillResults") }}
+          </button>
+        }
         <button class="btn btn-ghost" (click)="exitTestMode()">
           {{ i18n.t("view.exitTest") }}
         </button>
       </div>
+      <dl class="test-records" aria-live="polite" aria-atomic="true">
+        @for (item of [{ label: 'view.sharedCourtRecord', record: sharedCourt().court }, { label: 'view.partnerRecord', record: sharedCourt().partner }]; track item.label) {
+          <div class="glass panel">
+            <dt>{{ i18n.t(item.label) }}</dt>
+            <dd>
+              <strong>{{ item.record.rounds }}</strong>
+              <span class="muted small">{{ i18n.t("view.pairsAtRecord", { n: item.record.pairs }) }}</span>
+            </dd>
+          </div>
+        }
+      </dl>
     }
 
     @if (t.description) {
@@ -141,7 +157,7 @@
       }
 
       <!-- King of the Hill ladder -->
-      @if (isKoth()) {
+      @if (isKoth() && !isBoxBlock()) {
         <section class="section">
           <h2 class="section-title">{{ i18n.t("view.ladder") }}</h2>
           <div class="ladder">
@@ -281,7 +297,7 @@
                       />
                     }
                   </div>
-                  @if (canEditCourt(court)) {
+                  @if (!testMode() && canEditCourt(court)) {
                     <button
                       class="btn btn-primary box-court-save"
                       [disabled]="
@@ -343,13 +359,11 @@
                         </div>
                       }
                       <div class="team-player">
-                        @if (playerImage(match.a1)) {
+                        @if (playerImage(match.a1); as photo) {
                           <img
                             class="mini-avatar"
                             appImgFallback
-                            [src]="
-                              theme.playerImage(playerImage(match.a1), true)
-                            "
+                            [src]="photo"
                             [alt]="playerName(match.a1)"
                             loading="lazy"
                           />
@@ -361,13 +375,11 @@
                         <span>{{ playerName(match.a1) }}</span>
                       </div>
                       <div class="team-player">
-                        @if (playerImage(match.a2)) {
+                        @if (playerImage(match.a2); as photo) {
                           <img
                             class="mini-avatar"
                             appImgFallback
-                            [src]="
-                              theme.playerImage(playerImage(match.a2), true)
-                            "
+                            [src]="photo"
                             [alt]="playerName(match.a2)"
                             loading="lazy"
                           />
@@ -434,13 +446,11 @@
                       }
                       <div class="team-player team-player-right">
                         <span>{{ playerName(match.b1) }}</span>
-                        @if (playerImage(match.b1)) {
+                        @if (playerImage(match.b1); as photo) {
                           <img
                             class="mini-avatar"
                             appImgFallback
-                            [src]="
-                              theme.playerImage(playerImage(match.b1), true)
-                            "
+                            [src]="photo"
                             [alt]="playerName(match.b1)"
                             loading="lazy"
                           />
@@ -452,13 +462,11 @@
                       </div>
                       <div class="team-player team-player-right">
                         <span>{{ playerName(match.b2) }}</span>
-                        @if (playerImage(match.b2)) {
+                        @if (playerImage(match.b2); as photo) {
                           <img
                             class="mini-avatar"
                             appImgFallback
-                            [src]="
-                              theme.playerImage(playerImage(match.b2), true)
-                            "
+                            [src]="photo"
                             [alt]="playerName(match.b2)"
                             loading="lazy"
                           />

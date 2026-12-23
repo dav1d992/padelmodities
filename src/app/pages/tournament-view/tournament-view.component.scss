@@ -75,6 +75,18 @@
   color: var(--gold);
 }
 
+.test-records {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+
+  .panel { display: flex; flex-direction: column; justify-content: space-between; }
+  dt { font-weight: 600; }
+  dd { display: grid; gap: 0.25rem; margin: 0.5rem 0 0; }
+  strong { font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+}
+
 /* Avatars inside match cards */
 .mini-avatar {
   width: 26px;

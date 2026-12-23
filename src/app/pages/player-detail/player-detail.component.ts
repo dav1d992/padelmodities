@@ -459,7 +459,7 @@ export class PlayerDetailComponent implements OnInit, OnDestroy {
       return;
     this.saving.set(true);
     try {
-      await this.#service.deletePlayer(p.id);
+      await this.#service.deletePlayer(p);
       this.#router.navigate(["/"]);
     } catch (error) {
       this.editError.set(
