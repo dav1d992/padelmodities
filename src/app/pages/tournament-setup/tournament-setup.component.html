@@ -351,7 +351,7 @@
                     {{ p.name[0].toUpperCase() }}
                   </div>
                 }
-                <span class="chip-name">{{ p.name }}</span>
+                <span class="chip-name">{{ (mobile() && p.shortname?.trim()) || p.name }}</span>
               </button>
             }
           </div>
@@ -423,7 +423,7 @@
                     {{ p.name[0].toUpperCase() }}
                   </div>
                 }
-                <span class="chip-name">{{ p.name }}</span>
+                <span class="chip-name">{{ (mobile() && p.shortname?.trim()) || p.name }}</span>
                 <span class="chip-rating muted">{{ p.rating }}</span>
                 @if (isSelected(p.id)) {
                   <span class="chip-check">✓</span>

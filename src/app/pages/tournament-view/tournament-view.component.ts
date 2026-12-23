@@ -51,6 +51,7 @@ import {
 } from "../../services/tournament-engine";
 import { CommonModule } from "@angular/common";
 import { ImgFallbackDirective } from "../../directives/img-fallback.directive";
+import { injectMobileView } from "../../core/mobile-view";
 
 interface MatchScore {
   score1: number | null;
@@ -88,6 +89,7 @@ interface BoxCourt {
 })
 export class TournamentViewComponent implements OnInit {
   readonly tournamentId = input.required<string>();
+  readonly #mobile = injectMobileView();
 
   readonly #service = inject(PadelService);
   readonly #router = inject(Router);
@@ -520,7 +522,8 @@ export class TournamentViewComponent implements OnInit {
   readonly standings = computed<Array<StandingRow>>(() => {
     const tournament = this.tournament();
     if (!tournament) return [];
-    const rows = computeStandings(tournament, (id) => this.participantName(id));
+    // The alphabetical tiebreak must not depend on screen size.
+    const rows = computeStandings(tournament, (id) => this.participantName(id, false));
     if (rows.some((row) => row.played > 0)) return rows;
     // Before any games, order by expected placement (highest entry rating first).
     const ratings = this.entryRatingsOf(tournament, rows);
@@ -652,14 +655,18 @@ export class TournamentViewComponent implements OnInit {
         : [kingMatch.b1, kingMatch.b2];
       return winners.map((id) => this.playerName(id)).join(" & ");
     }
-    return this.standings()[0]?.name ?? "";
+    const winner = this.standings()[0];
+    return winner ? this.participantName(winner.participantId) : "";
   });
 
   // ── Names / images ────────────────────────────────────────────────────────
 
-  playerName(id: string): string {
+  playerName(id: string, compact = this.#mobile()): string {
     const p = this.players().find((p) => p.id === id);
-    return p ? tournamentPlayerName(p) : this.tournament()?.archivedPlayerNames?.[id] ?? id.slice(0, 6);
+    if (p) return compact ? p.shortname?.trim() || p.name : tournamentPlayerName(p);
+    const archived = this.tournament()?.archivedPlayerNames?.[id];
+    if (!archived) return id.slice(0, 6);
+    return compact ? /\s\(([^()]+)\)$/.exec(archived)?.[1] ?? archived : archived;
   }
 
   playerImage(id: string): string | null {
@@ -667,13 +674,13 @@ export class TournamentViewComponent implements OnInit {
     return this.theme.playerImage(this.players().find(p => p.id === id)?.shortname, true);
   }
 
-  participantName(id: string): string {
+  participantName(id: string, compact = this.#mobile()): string {
     const tournament = this.tournament();
     const team = Object.values(tournament?.teams ?? {}).find(
       (x) => x.id === id,
     );
     if (team) return team.name;
-    return this.playerName(id);
+    return this.playerName(id, compact);
   }
 
   teamName(teamId?: string): string {

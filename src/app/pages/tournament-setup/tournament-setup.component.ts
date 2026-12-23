@@ -31,6 +31,7 @@ import {
 } from "../../models/padel.model";
 import { CommonModule } from "@angular/common";
 import { ImgFallbackDirective } from "../../directives/img-fallback.directive";
+import { injectMobileView } from "../../core/mobile-view";
 
 interface FormatOption {
   value: TournamentFormat;
@@ -43,6 +44,7 @@ interface FormatOption {
   styleUrl: "./tournament-setup.component.scss",
 })
 export class TournamentSetupComponent implements OnInit {
+  readonly mobile = injectMobileView();
   readonly #service = inject(PadelService);
   readonly #admin = inject(AdminService);
   readonly theme = inject(ThemeService);
@@ -405,8 +407,9 @@ export class TournamentSetupComponent implements OnInit {
     return this.teamPick().includes(id);
   }
 
-  playerName(id: string): string {
-    return this.players().find((p) => p.id === id)?.name ?? id;
+  playerName(id: string, compact = this.mobile()): string {
+    const p = this.players().find((p) => p.id === id);
+    return p ? (compact && p.shortname?.trim()) || p.name : id;
   }
 
   addTeam(): void {
@@ -414,7 +417,7 @@ export class TournamentSetupComponent implements OnInit {
     if (pick.length !== 2) return;
     const name =
       this.teamName().trim() ||
-      `${this.playerName(pick[0])} & ${this.playerName(pick[1])}`;
+      `${this.playerName(pick[0], false)} & ${this.playerName(pick[1], false)}`;
     const team: TournamentTeam = {
       id: crypto.randomUUID(),
       name,
